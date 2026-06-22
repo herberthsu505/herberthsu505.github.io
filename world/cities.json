@@ -1,0 +1,576 @@
+[
+  {
+    "city": "Mountain View",
+    "country": "United States",
+    "state": "California",
+    "timesVisited": "Home",
+    "coordinates": [37.3861, -122.0839]
+  },
+  {
+    "city": "San Francisco",
+    "country": "United States",
+    "state": "California",
+    "timesVisited": "Home",
+    "coordinates": [37.7749, -122.4194]
+  },
+  {
+    "city": "Taipei",
+    "country": "Taiwan",
+    "timesVisited": "Home",
+    "coordinates": [25.0330, 121.5654]
+  },
+  {
+    "city": "Los Angeles",
+    "country": "United States",
+    "state": "California",
+    "timesVisited": "Home",
+    "coordinates": [34.0522, -118.2437]
+  },
+  {
+    "city": "San Diego",
+    "country": "United States",
+    "state": "California",
+    "timesVisited": "Multiple",
+    "coordinates": [32.7157, -117.1611]
+  },
+  {
+    "city": "Seattle",
+    "country": "United States",
+    "state": "Washington",
+    "timesVisited": "1x",
+    "coordinates": [47.6062, -122.3321]
+  },
+  {
+    "city": "Las Vegas",
+    "country": "United States",
+    "state": "Nevada",
+    "timesVisited": "Multiple",
+    "coordinates": [36.1716, -115.1398]
+  },
+  {
+    "city": "Denver",
+    "country": "United States",
+    "state": "Colorado",
+    "timesVisited": "1x",
+    "coordinates": [39.7392, -104.9903]
+  },
+  {
+    "city": "Salt Lake City",
+    "country": "United States",
+    "state": "Utah",
+    "timesVisited": "1x",
+    "coordinates": [40.7608, -111.8910]
+  },
+  {
+    "city": "Lake Tahoe",
+    "country": "United States",
+    "state": "California",
+    "timesVisited": "Multiple",
+    "coordinates": [39.0968, -120.0324]
+  },
+  {
+    "city": "Austin",
+    "country": "United States",
+    "state": "Texas",
+    "timesVisited": "2x",
+    "coordinates": [30.2672, -97.7431]
+  },
+  {
+    "city": "Ann Arbor",
+    "country": "United States",
+    "state": "Michigan",
+    "timesVisited": "College",
+    "coordinates": [42.2808, -83.7430]
+  },
+  {
+    "city": "San Sebastián",
+    "country": "Spain",
+    "timesVisited": "Study Abroad",
+    "coordinates": [43.3183, -1.9812]
+  },
+  {
+    "city": "Pamplona",
+    "country": "Spain",
+    "timesVisited": "Study Abroad",
+    "coordinates": [42.8125, -1.6458]
+  },
+  {
+    "city": "Barcelona",
+    "country": "Spain",
+    "timesVisited": "2x",
+    "coordinates": [41.3851, 2.1734]
+  },
+  {
+    "city": "Madrid",
+    "country": "Spain",
+    "timesVisited": "1x",
+    "coordinates": [40.4168, -3.7038]
+  },
+  {
+    "city": "Tokyo",
+    "country": "Japan",
+    "timesVisited": "2x",
+    "coordinates": [35.6762, 139.6503]
+  },
+  {
+    "city": "Kyoto",
+    "country": "Japan",
+    "timesVisited": "1x",
+    "coordinates": [35.0116, 135.7681]
+  },
+  {
+    "city": "Osaka",
+    "country": "Japan",
+    "timesVisited": "2x",
+    "coordinates": [34.6937, 135.5023]
+  },
+  {
+    "city": "Nikko",
+    "country": "Japan",
+    "timesVisited": "1x",
+    "coordinates": [36.7533, 139.5985]
+  },
+  {
+    "city": "Hiroshima",
+    "country": "Japan",
+    "timesVisited": "1x",
+    "coordinates": [34.3853, 132.4553]
+  },
+  {
+    "city": "Nara",
+    "country": "Japan",
+    "timesVisited": "1x",
+    "coordinates": [34.6851, 135.8048]
+  },
+  {
+    "city": "Paris",
+    "country": "France",
+    "timesVisited": "2x",
+    "coordinates": [48.8566, 2.3522]
+  },
+  {
+    "city": "Lyon",
+    "country": "France",
+    "timesVisited": "1x",
+    "coordinates": [45.7640, 4.8357]
+  },
+  {
+    "city": "Val-d'Isère",
+    "country": "France",
+    "timesVisited": "1x",
+    "coordinates": [45.4480, 6.9802]
+  },
+  {
+    "city": "Geneva",
+    "country": "Switzerland",
+    "timesVisited": "1x",
+    "coordinates": [46.2044, 6.1432]
+  },
+  {
+    "city": "Bern",
+    "country": "Switzerland",
+    "timesVisited": "1x",
+    "coordinates": [46.9480, 7.4474]
+  },
+  {
+    "city": "Florence",
+    "country": "Italy",
+    "timesVisited": "2x",
+    "coordinates": [43.7696, 11.2558]
+  },
+  {
+    "city": "Milan",
+    "country": "Italy",
+    "timesVisited": "1x",
+    "coordinates": [45.4642, 9.1900]
+  },
+  {
+    "city": "Amsterdam",
+    "country": "Netherlands",
+    "timesVisited": "3x",
+    "coordinates": [52.3676, 4.9041]
+  },
+  {
+    "city": "Bruges",
+    "country": "Belgium",
+    "timesVisited": "1x",
+    "coordinates": [51.2093, 3.2247]
+  },
+  {
+    "city": "Berlin",
+    "country": "Germany",
+    "timesVisited": "2x",
+    "coordinates": [52.5200, 13.4050]
+  },
+  {
+    "city": "Munich",
+    "country": "Germany",
+    "timesVisited": "1x",
+    "coordinates": [48.1351, 11.5820]
+  },
+  {
+    "city": "Champagne",
+    "country": "France",
+    "timesVisited": "1x",
+    "coordinates": [49.0430, 4.0322]
+  },
+  {
+    "city": "Bologna",
+    "country": "Italy",
+    "timesVisited": "1x",
+    "coordinates": [44.4949, 11.3426]
+  },
+  {
+    "city": "Capri",
+    "country": "Italy",
+    "timesVisited": "1x",
+    "coordinates": [40.5518, 14.2443]
+  },
+  {
+    "city": "Athens",
+    "country": "Greece",
+    "timesVisited": "1x",
+    "coordinates": [37.9838, 23.7275]
+  },
+  {
+    "city": "Istanbul",
+    "country": "Turkey",
+    "timesVisited": "1x",
+    "coordinates": [41.0082, 28.9784]
+  },
+  {
+    "city": "Pisa",
+    "country": "Italy",
+    "timesVisited": "1x",
+    "coordinates": [43.7228, 10.4017]
+  },
+  {
+    "city": "Val Gardena",
+    "country": "Italy",
+    "timesVisited": "1x",
+    "coordinates": [46.5592, 11.7276]
+  },
+  {
+    "city": "Salzburg",
+    "country": "Austria",
+    "timesVisited": "1x",
+    "coordinates": [47.8095, 13.0550]
+  },
+  {
+    "city": "Suzhou",
+    "country": "China",
+    "timesVisited": "4x",
+    "coordinates": [31.2990, 120.6186]
+  },
+  {
+    "city": "Changzhou",
+    "country": "China",
+    "timesVisited": "4x",
+    "coordinates": [31.8112, 119.9740]
+  },
+  {
+    "city": "Weifang",
+    "country": "China",
+    "timesVisited": "4x",
+    "coordinates": [36.7062, 119.1583]
+  },
+  {
+    "city": "Qingdao",
+    "country": "China",
+    "timesVisited": "1x",
+    "coordinates": [36.0671, 120.3826]
+  },
+  {
+    "city": "Shanghai",
+    "country": "China",
+    "timesVisited": "5x",
+    "coordinates": [31.2304, 121.4737]
+  },
+  {
+    "city": "Beijing",
+    "country": "China",
+    "timesVisited": "2x",
+    "coordinates": [39.9042, 116.4074]
+  },
+  {
+    "city": "Hong Kong",
+    "country": "Hong Kong",
+    "timesVisited": "6x",
+    "coordinates": [22.3193, 114.1694]
+  },
+  {
+    "city": "Singapore",
+    "country": "Singapore",
+    "timesVisited": "1x",
+    "coordinates": [1.3521, 103.8198]
+  },
+  {
+    "city": "Prague",
+    "country": "Czech Republic",
+    "timesVisited": "1x",
+    "coordinates": [50.0755, 14.4378]
+  },
+  {
+    "city": "Budapest",
+    "country": "Hungary",
+    "timesVisited": "1x",
+    "coordinates": [47.4979, 19.0402]
+  },
+  {
+    "city": "Oslo",
+    "country": "Norway",
+    "timesVisited": "1x",
+    "coordinates": [59.9139, 10.7522]
+  },
+  {
+    "city": "Copenhagen",
+    "country": "Denmark",
+    "timesVisited": "1x",
+    "coordinates": [55.6761, 12.5683]
+  },
+  {
+    "city": "Stockholm",
+    "country": "Sweden",
+    "timesVisited": "1x",
+    "coordinates": [59.3293, 18.0686]
+  },
+  {
+    "city": "Helsinki",
+    "country": "Finland",
+    "timesVisited": "1x",
+    "coordinates": [60.1699, 24.9384]
+  },
+  {
+    "city": "Tallinn",
+    "country": "Estonia",
+    "timesVisited": "1x",
+    "coordinates": [59.4370, 24.7536]
+  },
+  {
+    "city": "Nuremberg",
+    "country": "Germany",
+    "timesVisited": "1x",
+    "coordinates": [49.4521, 11.0767]
+  },
+  {
+    "city": "Seoul",
+    "country": "South Korea",
+    "timesVisited": "1x",
+    "coordinates": [37.5665, 126.9780]
+  },
+  {
+    "city": "Sydney",
+    "country": "Australia",
+    "timesVisited": "2x",
+    "coordinates": [-33.8688, 151.2093]
+  },
+  {
+    "city": "Melbourne",
+    "country": "Australia",
+    "timesVisited": "2x",
+    "coordinates": [-37.8136, 144.9631]
+  },
+  {
+    "city": "Brisbane",
+    "country": "Australia",
+    "timesVisited": "1x",
+    "coordinates": [-27.4705, 153.0260]
+  },
+  {
+    "city": "Honolulu",
+    "country": "United States",
+    "state": "Hawaii",
+    "timesVisited": "1x",
+    "coordinates": [21.3069, -157.8583]
+  },
+  {
+    "city": "Maui",
+    "country": "United States",
+    "state": "Hawaii",
+    "timesVisited": "1x",
+    "coordinates": [20.7984, -156.3319]
+  },
+  {
+    "city": "Cancun",
+    "country": "Mexico",
+    "timesVisited": "1x",
+    "coordinates": [21.1619, -86.8515]
+  },
+  {
+    "city": "Tijuana",
+    "country": "Mexico",
+    "timesVisited": "1x",
+    "coordinates": [32.5149, -117.0382]
+  },
+  {
+    "city": "Toronto",
+    "country": "Canada",
+    "timesVisited": "1x",
+    "coordinates": [43.6532, -79.3832]
+  },
+  {
+    "city": "Detroit",
+    "country": "United States",
+    "state": "Michigan",
+    "timesVisited": "1x",
+    "coordinates": [42.3314, -83.0458]
+  },
+  {
+    "city": "Madison",
+    "country": "United States",
+    "state": "Wisconsin",
+    "timesVisited": "1x",
+    "coordinates": [43.0731, -89.4012]
+  },
+  {
+    "city": "Columbus",
+    "country": "United States",
+    "state": "Ohio",
+    "timesVisited": "1x",
+    "coordinates": [39.9612, -82.9988]
+  },
+  {
+    "city": "New York City",
+    "country": "United States",
+    "state": "New York",
+    "timesVisited": "1x",
+    "coordinates": [40.7128, -74.0060]
+  },
+  {
+    "city": "Boston",
+    "country": "United States",
+    "state": "Massachusetts",
+    "timesVisited": "1x",
+    "coordinates": [42.3601, -71.0589]
+  },
+  {
+    "city": "St. Petersburg",
+    "country": "Russia",
+    "timesVisited": "1x",
+    "coordinates": [59.9311, 30.3609]
+  },
+  {
+    "city": "London",
+    "country": "United Kingdom",
+    "timesVisited": "1x",
+    "coordinates": [51.5074, -0.1278]
+  },
+  {
+    "city": "Zhenjiang",
+    "country": "China",
+    "timesVisited": "1x",
+    "coordinates": [32.2012, 119.4539]
+  },
+  {
+    "city": "Miami",
+    "country": "United States",
+    "state": "Florida",
+    "timesVisited": "1x",
+    "coordinates": [25.7617, -80.1918]
+  },
+  {
+    "city": "Ponte Vedra Beach",
+    "country": "United States",
+    "state": "Florida",
+    "timesVisited": "1x",
+    "coordinates": [30.2397, -81.3859]
+  },
+  {
+    "city": "Atlanta",
+    "country": "United States",
+    "state": "Georgia",
+    "timesVisited": "1x",
+    "coordinates": [33.7490, -84.3880]
+  },
+  {
+    "city": "Chicago",
+    "country": "United States",
+    "state": "Illinois",
+    "timesVisited": "1x",
+    "coordinates": [41.8781, -87.6298]
+  },
+  {
+    "city": "Traverse City",
+    "country": "United States",
+    "state": "Michigan",
+    "timesVisited": "1x",
+    "coordinates": [44.7631, -85.6206]
+  },
+  {
+    "city": "Pittsburgh",
+    "country": "United States",
+    "state": "Pennsylvania",
+    "timesVisited": "1x",
+    "coordinates": [40.4406, -79.9959]
+  },
+  {
+    "city": "Storrs",
+    "country": "United States",
+    "state": "Connecticut",
+    "timesVisited": "1x",
+    "coordinates": [41.8077, -72.2496]
+  },
+  {
+    "city": "Phoenix",
+    "country": "United States",
+    "state": "Arizona",
+    "timesVisited": "1x",
+    "coordinates": [33.4484, -112.0740]
+  },
+  {
+    "city": "Scottsdale",
+    "country": "United States",
+    "state": "Arizona",
+    "timesVisited": "1x",
+    "coordinates": [33.4942, -111.9261]
+  },
+  {
+    "city": "Venice",
+    "country": "Italy",
+    "timesVisited": "1x",
+    "coordinates": [45.4343, 12.3388]
+  },
+  {
+    "city": "Steamboat",
+    "country": "United States",
+    "state": "Colorado",
+    "timesVisited": "1x",
+    "coordinates": [40.4850, -106.8317]
+  },
+  {
+    "city": "Sorrento",
+    "country": "Italy",
+    "timesVisited": "1x",
+    "coordinates": [40.6263, 14.3758]
+  },
+  {
+    "city": "Verona",
+    "country": "Italy",
+    "timesVisited": "1x",
+    "coordinates": [45.4383, 10.9916]
+  },
+  {
+    "city": "Bilbao",
+    "country": "Spain",
+    "timesVisited": "1x",
+    "coordinates": [43.2630, -2.9350]
+  },
+  {
+    "city": "Hallstatt",
+    "country": "Austria",
+    "timesVisited": "1x",
+    "coordinates": [47.5622, 13.6493]
+  },
+  {
+    "city": "Taichung",
+    "country": "Taiwan",
+    "timesVisited": "1x",
+    "coordinates": [24.1477, 120.6736]
+  },
+  {
+    "city": "Kaohsiung City",
+    "country": "Taiwan",
+    "timesVisited": "1x",
+    "coordinates": [22.6273, 120.3014]
+  }
+]

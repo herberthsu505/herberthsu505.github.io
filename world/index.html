@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Herbert Hsu | World Map</title>
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <!-- Portfolio Global Style -->
+    <link rel="stylesheet" href="../style.css">
+    <!-- Page Specific Style -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!-- Fullscreen Map -->
+    <div id="map"></div>
+
+    <!-- Floating Top-Left: Header panel -->
+    <div class="floating-panel header-panel glass-panel">
+        <a href="../" class="back-link">← Home</a>
+        <h1>World Map</h1>
+        <div class="subtitle">Cities Visited</div>
+    </div>
+
+    <!-- Floating Top-Right: Scoreboard Stats -->
+    <div class="floating-panel scoreboard-panel glass-panel">
+        <div class="stat-card">
+            <span class="stat-value" id="stat-countries">0</span>
+            <span class="stat-label">Countries</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value" id="stat-states">0</span>
+            <span class="stat-label">States</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-value" id="stat-cities">~0</span>
+            <span class="stat-label">Cities</span>
+        </div>
+    </div>
+
+    <!-- Floating Bottom-Left: Collapsible Directory Panel -->
+    <div class="floating-panel directory-panel glass-panel" id="directory-panel">
+        <button class="directory-toggle" id="directory-toggle">
+            <span>Directory</span>
+            <span class="toggle-icon">▲</span>
+        </button>
+        <div class="directory-content">
+            <ul class="list" id="city-list">
+                <!-- Programmatically populated -->
+            </ul>
+        </div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <!-- Main Logic Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Toggle Directory Panel
+            const dirPanel = document.getElementById('directory-panel');
+            const dirToggle = document.getElementById('directory-toggle');
+            dirToggle.addEventListener('click', () => {
+                dirPanel.classList.toggle('expanded');
+                const icon = dirToggle.querySelector('.toggle-icon');
+                if (dirPanel.classList.contains('expanded')) {
+                    icon.textContent = '▼';
+                } else {
+                    icon.textContent = '▲';
+                }
+            });
+
+            // Initialise Map
+            const map = L.map('map', {
+                minZoom: 1,
+                maxZoom: 10,
+                zoomControl: false
+            });
+            L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+            // Set default view to show the entire world
+            map.setView([15, 0], 2);
+
+            let currentTileLayer;
+            const lightTiles = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
+            const darkTiles = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
+            const tileAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
+
+            // Tile Layer Toggler
+            function updateMapTheme() {
+                const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (currentTileLayer) {
+                    map.removeLayer(currentTileLayer);
+                }
+                currentTileLayer = L.tileLayer(isDark ? darkTiles : lightTiles, {
+                    attribution: tileAttribution,
+                    subdomains: 'abcd',
+                    maxZoom: 20
+                }).addTo(map);
+            }
+
+            // Initial theme load
+            updateMapTheme();
+            // Listen for system theme updates
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateMapTheme);
+
+            // Fetch and render travel data
+            fetch('cities.json')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Failed to load travel data');
+                    }
+                    return response.json();
+                })
+                .then(cities => {
+                    if (cities.length === 0) return;
+
+                    // Calculate Scoreboard stats
+                    const countries = new Set(cities.map(c => c.country));
+                    const states = new Set(cities.filter(c => c.country === "United States" && c.state).map(c => c.state));
+                    const citiesCount = cities.length;
+
+                    document.getElementById('stat-countries').textContent = countries.size;
+                    document.getElementById('stat-states').textContent = states.size;
+                    document.getElementById('stat-cities').textContent = `~${citiesCount}`;
+
+                    const markers = {};
+                    const cityListEl = document.getElementById('city-list');
+
+                    cities.forEach(city => {
+                        const cityKey = `${city.city}-${city.country}`.replace(/\s+/g, '-');
+
+                        // 1. Create Map Marker
+                        const markerIcon = L.divIcon({
+                            className: 'custom-marker-wrapper',
+                            html: `<div class="custom-marker" id="marker-${cityKey}"></div>`,
+                            iconSize: [24, 24],
+                            iconAnchor: [12, 12]
+                        });
+
+                        const marker = L.marker(city.coordinates, { icon: markerIcon }).addTo(map);
+
+                        const dateMeta = city.date ? `<div><strong>Date/Year:</strong> ${city.date}</div>` : '';
+                        const popupContent = `
+                            <div class="popup-title">${city.city}, ${city.country}</div>
+                            <div class="popup-meta">
+                                <div><strong>Details:</strong> ${city.timesVisited}</div>
+                                ${dateMeta}
+                            </div>
+                        `;
+
+                        marker.bindPopup(popupContent, { offset: [0, -4] });
+                        markers[cityKey] = marker;
+
+                        // 2. Add dynamic highlighting handlers on Popup states
+                        marker.on('popupopen', () => {
+                            // Highlight map marker ring
+                            const dot = document.getElementById(`marker-${cityKey}`);
+                            if (dot) dot.classList.add('active-marker');
+
+                            // Highlight item in directory list
+                            const item = document.getElementById(`city-${cityKey}`);
+                            if (item) {
+                                item.classList.add('selected-city');
+                                
+                                // Scroll the list container programmatically to avoid browser window scrolling bug
+                                const container = document.querySelector('.directory-content');
+                                if (container && dirPanel.classList.contains('expanded')) {
+                                    const containerRect = container.getBoundingClientRect();
+                                    const itemRect = item.getBoundingClientRect();
+                                    if (itemRect.top < containerRect.top || itemRect.bottom > containerRect.bottom) {
+                                        container.scrollTo({
+                                            top: item.offsetTop - container.clientHeight / 2 + item.clientHeight / 2,
+                                            behavior: 'smooth'
+                                        });
+                                    }
+                                }
+                            }
+                        });
+
+                        marker.on('popupclose', () => {
+                            const dot = document.getElementById(`marker-${cityKey}`);
+                            if (dot) dot.classList.remove('active-marker');
+
+                            const item = document.getElementById(`city-${cityKey}`);
+                            if (item) item.classList.remove('selected-city');
+                        });
+
+                        // 3. Render in the directory below the map
+                        const li = document.createElement('li');
+                        li.className = 'list-item clickable-city';
+                        li.id = `city-${cityKey}`;
+                        const dateLabel = city.date ? ` (${city.date})` : '';
+                        li.innerHTML = `
+                            <span class="role city-name link">${city.city}</span>
+                            <span class="separator">|</span>
+                            <span class="company">${city.country}</span>
+                            <span class="separator">|</span>
+                            <span class="date">${city.timesVisited}${dateLabel}</span>
+                        `;
+
+                        // Add click triggers on directory item
+                        li.addEventListener('click', () => {
+                            map.setView(city.coordinates, 6, {
+                                animate: true,
+                                duration: 1.2
+                            });
+                            marker.openPopup();
+                        });
+
+                        cityListEl.appendChild(li);
+                    });
+
+                })
+                .catch(error => {
+                    console.error('Error fetching cities:', error);
+                });
+        });
+    </script>
+</body>
+
+</html>

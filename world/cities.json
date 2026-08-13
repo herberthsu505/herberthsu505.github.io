@@ -572,5 +572,11 @@
     "country": "Taiwan",
     "timesVisited": "1x",
     "coordinates": [22.6273, 120.3014]
+  },
+  {
+    "city": "Bangkok",
+    "country": "Thailand",
+    "timesVisited": "1x",
+    "coordinates": [13.7563, 100.5018]
   }
 ]

@@ -4,11 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Herbert Hsu — Interactive 3D globe of cities, states, and countries visited.">
     <title>Herbert Hsu | World Map</title>
     <link rel="icon" type="image/svg+xml" href="../favicon.svg">
-    <!-- Leaflet CSS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <link rel="alternate icon" type="image/png" href="../favicon.png">
     <!-- Portfolio Global Style -->
     <link rel="stylesheet" href="../style.css">
     <!-- Page Specific Style -->
@@ -16,8 +15,23 @@
 </head>
 
 <body>
-    <!-- Fullscreen Map -->
-    <div id="map"></div>
+    <!-- Fullscreen 3D Globe Stage -->
+    <div id="globe-container">
+        <canvas id="globe-canvas" aria-label="Interactive 3D globe of visited cities"></canvas>
+
+        <!-- Active city pulse indicator synced to 3D projection -->
+        <div id="active-pin-ring" class="active-pin-ring" hidden></div>
+
+        <!-- Subtle hover label -->
+        <div id="globe-tooltip" class="globe-tooltip" hidden></div>
+
+        <!-- Selected city floating glass popup -->
+        <div id="globe-popup" class="globe-popup glass-panel" role="dialog" aria-live="polite" hidden>
+            <button class="globe-popup-close" id="globe-popup-close" aria-label="Close city details">×</button>
+            <div class="popup-title" id="globe-popup-title"></div>
+            <div class="popup-meta" id="globe-popup-meta"></div>
+        </div>
+    </div>
 
     <!-- Floating Top-Left: Header panel -->
     <div class="floating-panel header-panel glass-panel">
@@ -44,182 +58,1082 @@
 
     <!-- Floating Bottom-Left: Collapsible Directory Panel -->
     <div class="floating-panel directory-panel glass-panel" id="directory-panel">
-        <button class="directory-toggle" id="directory-toggle">
+        <button class="directory-toggle" id="directory-toggle" aria-expanded="false" aria-controls="directory-body">
             <span>Directory</span>
-            <span class="toggle-icon">▲</span>
+            <span class="toggle-icon" aria-hidden="true">▲</span>
         </button>
-        <div class="directory-content">
-            <ul class="list" id="city-list">
-                <!-- Programmatically populated -->
-            </ul>
+        <div class="directory-body" id="directory-body">
+            <div class="directory-search-wrapper">
+                <input type="search" id="city-search" class="directory-search" placeholder="Search cities or countries..."
+                    aria-label="Search cities or countries" autocomplete="off">
+            </div>
+            <div class="directory-content" id="directory-content">
+                <ul class="list" id="city-list">
+                    <!-- Programmatically populated -->
+                </ul>
+            </div>
         </div>
     </div>
 
-    <!-- Leaflet JS -->
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Floating Bottom-Right: Zoom & Reset Controls -->
+    <div class="floating-panel globe-controls glass-panel" aria-label="Globe zoom controls">
+        <button class="control-btn" id="zoom-in" type="button" title="Zoom in" aria-label="Zoom in">+</button>
+        <button class="control-btn" id="zoom-out" type="button" title="Zoom out" aria-label="Zoom out">−</button>
+        <button class="control-btn control-btn-reset" id="zoom-reset" type="button" title="Reset view"
+            aria-label="Reset globe view">⟲</button>
+    </div>
 
-    <!-- Main Logic Script -->
+    <!-- D3 & TopoJSON Client (with unpkg fallback) -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+    <script>if (!window.d3) document.write('<script src="https://unpkg.com/d3@7/dist/d3.min.js"><\/script>');</script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3/dist/topojson-client.min.js"></script>
+    <script>if (!window.topojson) document.write('<script src="https://unpkg.com/topojson-client@3/dist/topojson-client.min.js"><\/script>');</script>
+
+    <!-- Embedded fallback so opening world/index.html via file:// also works offline/without a server -->
+    <script id="cities-fallback" type="application/json">[{"city":"Mountain View","country":"United States","state":"California","timesVisited":"Home","coordinates":[37.3861,-122.0839]},{"city":"San Francisco","country":"United States","state":"California","timesVisited":"Home","coordinates":[37.7749,-122.4194]},{"city":"Taipei","country":"Taiwan","timesVisited":"Home","coordinates":[25.033,121.5654]},{"city":"Los Angeles","country":"United States","state":"California","timesVisited":"Home","coordinates":[34.0522,-118.2437]},{"city":"San Diego","country":"United States","state":"California","timesVisited":"Multiple","coordinates":[32.7157,-117.1611]},{"city":"Seattle","country":"United States","state":"Washington","timesVisited":"1x","coordinates":[47.6062,-122.3321]},{"city":"Las Vegas","country":"United States","state":"Nevada","timesVisited":"Multiple","coordinates":[36.1716,-115.1398]},{"city":"Denver","country":"United States","state":"Colorado","timesVisited":"1x","coordinates":[39.7392,-104.9903]},{"city":"Salt Lake City","country":"United States","state":"Utah","timesVisited":"1x","coordinates":[40.7608,-111.891]},{"city":"Lake Tahoe","country":"United States","state":"California","timesVisited":"Multiple","coordinates":[39.0968,-120.0324]},{"city":"Austin","country":"United States","state":"Texas","timesVisited":"2x","coordinates":[30.2672,-97.7431]},{"city":"Ann Arbor","country":"United States","state":"Michigan","timesVisited":"College","coordinates":[42.2808,-83.743]},{"city":"San Sebastián","country":"Spain","timesVisited":"Study Abroad","coordinates":[43.3183,-1.9812]},{"city":"Pamplona","country":"Spain","timesVisited":"Study Abroad","coordinates":[42.8125,-1.6458]},{"city":"Barcelona","country":"Spain","timesVisited":"2x","coordinates":[41.3851,2.1734]},{"city":"Madrid","country":"Spain","timesVisited":"1x","coordinates":[40.4168,-3.7038]},{"city":"Tokyo","country":"Japan","timesVisited":"2x","coordinates":[35.6762,139.6503]},{"city":"Kyoto","country":"Japan","timesVisited":"1x","coordinates":[35.0116,135.7681]},{"city":"Osaka","country":"Japan","timesVisited":"2x","coordinates":[34.6937,135.5023]},{"city":"Nikko","country":"Japan","timesVisited":"1x","coordinates":[36.7533,139.5985]},{"city":"Hiroshima","country":"Japan","timesVisited":"1x","coordinates":[34.3853,132.4553]},{"city":"Nara","country":"Japan","timesVisited":"1x","coordinates":[34.6851,135.8048]},{"city":"Paris","country":"France","timesVisited":"2x","coordinates":[48.8566,2.3522]},{"city":"Lyon","country":"France","timesVisited":"1x","coordinates":[45.764,4.8357]},{"city":"Val-d'Isère","country":"France","timesVisited":"1x","coordinates":[45.448,6.9802]},{"city":"Geneva","country":"Switzerland","timesVisited":"1x","coordinates":[46.2044,6.1432]},{"city":"Bern","country":"Switzerland","timesVisited":"1x","coordinates":[46.948,7.4474]},{"city":"Florence","country":"Italy","timesVisited":"2x","coordinates":[43.7696,11.2558]},{"city":"Milan","country":"Italy","timesVisited":"1x","coordinates":[45.4642,9.19]},{"city":"Amsterdam","country":"Netherlands","timesVisited":"3x","coordinates":[52.3676,4.9041]},{"city":"Bruges","country":"Belgium","timesVisited":"1x","coordinates":[51.2093,3.2247]},{"city":"Berlin","country":"Germany","timesVisited":"2x","coordinates":[52.52,13.405]},{"city":"Munich","country":"Germany","timesVisited":"1x","coordinates":[48.1351,11.582]},{"city":"Champagne","country":"France","timesVisited":"1x","coordinates":[49.043,4.0322]},{"city":"Bologna","country":"Italy","timesVisited":"1x","coordinates":[44.4949,11.3426]},{"city":"Capri","country":"Italy","timesVisited":"1x","coordinates":[40.5518,14.2443]},{"city":"Athens","country":"Greece","timesVisited":"1x","coordinates":[37.9838,23.7275]},{"city":"Istanbul","country":"Turkey","timesVisited":"1x","coordinates":[41.0082,28.9784]},{"city":"Pisa","country":"Italy","timesVisited":"1x","coordinates":[43.7228,10.4017]},{"city":"Val Gardena","country":"Italy","timesVisited":"1x","coordinates":[46.5592,11.7276]},{"city":"Salzburg","country":"Austria","timesVisited":"1x","coordinates":[47.8095,13.055]},{"city":"Suzhou","country":"China","timesVisited":"4x","coordinates":[31.299,120.6186]},{"city":"Changzhou","country":"China","timesVisited":"4x","coordinates":[31.8112,119.974]},{"city":"Weifang","country":"China","timesVisited":"4x","coordinates":[36.7062,119.1583]},{"city":"Qingdao","country":"China","timesVisited":"1x","coordinates":[36.0671,120.3826]},{"city":"Shanghai","country":"China","timesVisited":"5x","coordinates":[31.2304,121.4737]},{"city":"Beijing","country":"China","timesVisited":"2x","coordinates":[39.9042,116.4074]},{"city":"Hong Kong","country":"Hong Kong","timesVisited":"6x","coordinates":[22.3193,114.1694]},{"city":"Singapore","country":"Singapore","timesVisited":"1x","coordinates":[1.3521,103.8198]},{"city":"Prague","country":"Czech Republic","timesVisited":"1x","coordinates":[50.0755,14.4378]},{"city":"Budapest","country":"Hungary","timesVisited":"1x","coordinates":[47.4979,19.0402]},{"city":"Oslo","country":"Norway","timesVisited":"1x","coordinates":[59.9139,10.7522]},{"city":"Copenhagen","country":"Denmark","timesVisited":"1x","coordinates":[55.6761,12.5683]},{"city":"Stockholm","country":"Sweden","timesVisited":"1x","coordinates":[59.3293,18.0686]},{"city":"Helsinki","country":"Finland","timesVisited":"1x","coordinates":[60.1699,24.9384]},{"city":"Tallinn","country":"Estonia","timesVisited":"1x","coordinates":[59.437,24.7536]},{"city":"Nuremberg","country":"Germany","timesVisited":"1x","coordinates":[49.4521,11.0767]},{"city":"Seoul","country":"South Korea","timesVisited":"1x","coordinates":[37.5665,126.978]},{"city":"Sydney","country":"Australia","timesVisited":"2x","coordinates":[-33.8688,151.2093]},{"city":"Melbourne","country":"Australia","timesVisited":"2x","coordinates":[-37.8136,144.9631]},{"city":"Brisbane","country":"Australia","timesVisited":"1x","coordinates":[-27.4705,153.026]},{"city":"Honolulu","country":"United States","state":"Hawaii","timesVisited":"1x","coordinates":[21.3069,-157.8583]},{"city":"Maui","country":"United States","state":"Hawaii","timesVisited":"1x","coordinates":[20.7984,-156.3319]},{"city":"Cancun","country":"Mexico","timesVisited":"1x","coordinates":[21.1619,-86.8515]},{"city":"Tijuana","country":"Mexico","timesVisited":"1x","coordinates":[32.5149,-117.0382]},{"city":"Toronto","country":"Canada","timesVisited":"1x","coordinates":[43.6532,-79.3832]},{"city":"Detroit","country":"United States","state":"Michigan","timesVisited":"1x","coordinates":[42.3314,-83.0458]},{"city":"Madison","country":"United States","state":"Wisconsin","timesVisited":"1x","coordinates":[43.0731,-89.4012]},{"city":"Columbus","country":"United States","state":"Ohio","timesVisited":"1x","coordinates":[39.9612,-82.9988]},{"city":"New York City","country":"United States","state":"New York","timesVisited":"1x","coordinates":[40.7128,-74.006]},{"city":"Boston","country":"United States","state":"Massachusetts","timesVisited":"1x","coordinates":[42.3601,-71.0589]},{"city":"St. Petersburg","country":"Russia","timesVisited":"1x","coordinates":[59.9311,30.3609]},{"city":"London","country":"United Kingdom","timesVisited":"1x","coordinates":[51.5074,-0.1278]},{"city":"Zhenjiang","country":"China","timesVisited":"1x","coordinates":[32.2012,119.4539]},{"city":"Miami","country":"United States","state":"Florida","timesVisited":"1x","coordinates":[25.7617,-80.1918]},{"city":"Ponte Vedra Beach","country":"United States","state":"Florida","timesVisited":"1x","coordinates":[30.2397,-81.3859]},{"city":"Atlanta","country":"United States","state":"Georgia","timesVisited":"1x","coordinates":[33.749,-84.388]},{"city":"Chicago","country":"United States","state":"Illinois","timesVisited":"1x","coordinates":[41.8781,-87.6298]},{"city":"Traverse City","country":"United States","state":"Michigan","timesVisited":"1x","coordinates":[44.7631,-85.6206]},{"city":"Pittsburgh","country":"United States","state":"Pennsylvania","timesVisited":"1x","coordinates":[40.4406,-79.9959]},{"city":"Storrs","country":"United States","state":"Connecticut","timesVisited":"1x","coordinates":[41.8077,-72.2496]},{"city":"Phoenix","country":"United States","state":"Arizona","timesVisited":"1x","coordinates":[33.4484,-112.074]},{"city":"Scottsdale","country":"United States","state":"Arizona","timesVisited":"1x","coordinates":[33.4942,-111.9261]},{"city":"Venice","country":"Italy","timesVisited":"1x","coordinates":[45.4343,12.3388]},{"city":"Steamboat","country":"United States","state":"Colorado","timesVisited":"1x","coordinates":[40.485,-106.8317]},{"city":"Sorrento","country":"Italy","timesVisited":"1x","coordinates":[40.6263,14.3758]},{"city":"Verona","country":"Italy","timesVisited":"1x","coordinates":[45.4383,10.9916]},{"city":"Bilbao","country":"Spain","timesVisited":"1x","coordinates":[43.263,-2.935]},{"city":"Hallstatt","country":"Austria","timesVisited":"1x","coordinates":[47.5622,13.6493]},{"city":"Taichung","country":"Taiwan","timesVisited":"1x","coordinates":[24.1477,120.6736]},{"city":"Kaohsiung City","country":"Taiwan","timesVisited":"1x","coordinates":[22.6273,120.3014]},{"city":"Bangkok","country":"Thailand","timesVisited":"1x","coordinates":[13.7563,100.5018]},{"city":"Omaha","country":"United States","state":"Nebraska","timesVisited":"1x","coordinates":[41.2565,-95.9345]},{"city":"Shenzhen","country":"China","timesVisited":"1x","coordinates":[22.5431,114.0579]}]</script>
+
+    <!-- Main 3D Globe Logic -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            // Toggle Directory Panel
+            const canvas = document.getElementById('globe-canvas');
+            const ctx = canvas.getContext('2d');
+            const activePinRing = document.getElementById('active-pin-ring');
+            const tooltipEl = document.getElementById('globe-tooltip');
+            const popupEl = document.getElementById('globe-popup');
+            const popupTitleEl = document.getElementById('globe-popup-title');
+            const popupMetaEl = document.getElementById('globe-popup-meta');
+            const popupCloseBtn = document.getElementById('globe-popup-close');
+
             const dirPanel = document.getElementById('directory-panel');
             const dirToggle = document.getElementById('directory-toggle');
-            dirToggle.addEventListener('click', () => {
-                dirPanel.classList.toggle('expanded');
-                const icon = dirToggle.querySelector('.toggle-icon');
-                if (dirPanel.classList.contains('expanded')) {
-                    icon.textContent = '▼';
-                } else {
-                    icon.textContent = '▲';
+            const dirContent = document.getElementById('directory-content');
+            const searchInput = document.getElementById('city-search');
+            const cityListEl = document.getElementById('city-list');
+
+            const zoomInBtn = document.getElementById('zoom-in');
+            const zoomOutBtn = document.getElementById('zoom-out');
+            const zoomResetBtn = document.getElementById('zoom-reset');
+
+            const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const darkSchemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+            // Theme palettes matching Zinc design system (#09090b dark / #fafafa light)
+            const THEMES = {
+                dark: {
+                    haloInner: 'rgba(255, 255, 255, 0.085)',
+                    haloMid: 'rgba(255, 255, 255, 0.025)',
+                    haloOuter: 'rgba(255, 255, 255, 0)',
+                    oceanHighlight: '#141418',
+                    oceanMid: '#0d0d10',
+                    oceanEdge: '#070709',
+                    graticule: 'rgba(255, 255, 255, 0.045)',
+                    unvisitedLand: '#17171c',
+                    visitedLand: '#2d2d36',
+                    countryBorder: 'rgba(255, 255, 255, 0.13)',
+                    stateBorder: 'rgba(255, 255, 255, 0.09)',
+                    visitedBorder: 'rgba(255, 255, 255, 0.24)',
+                    sphereRim: 'rgba(255, 255, 255, 0.18)',
+                    pinFill: '#fafafa',
+                    pinStroke: '#09090b',
+                    pinGlow: 'rgba(250, 250, 250, 0.35)',
+                    activePinFill: '#ff3b30',
+                    activePinGlow: 'rgba(255, 59, 48, 0.45)'
+                },
+                light: {
+                    haloInner: 'rgba(24, 24, 27, 0.075)',
+                    haloMid: 'rgba(24, 24, 27, 0.025)',
+                    haloOuter: 'rgba(24, 24, 27, 0)',
+                    oceanHighlight: '#ffffff',
+                    oceanMid: '#f4f4f7',
+                    oceanEdge: '#e8e8ee',
+                    graticule: 'rgba(24, 24, 27, 0.045)',
+                    unvisitedLand: '#eaeaef',
+                    visitedLand: '#cfcfd8',
+                    countryBorder: 'rgba(24, 24, 27, 0.13)',
+                    stateBorder: 'rgba(24, 24, 27, 0.085)',
+                    visitedBorder: 'rgba(24, 24, 27, 0.23)',
+                    sphereRim: 'rgba(24, 24, 27, 0.15)',
+                    pinFill: '#18181b',
+                    pinStroke: '#ffffff',
+                    pinGlow: 'rgba(24, 24, 27, 0.16)',
+                    activePinFill: '#ff3b30',
+                    activePinGlow: 'rgba(255, 59, 48, 0.35)'
                 }
-            });
+            };
 
-            // Initialise Map
-            const map = L.map('map', {
-                minZoom: 1,
-                maxZoom: 10,
-                zoomControl: false
-            });
-            L.control.zoom({ position: 'bottomright' }).addTo(map);
+            // Normalize country names & ISO numeric IDs between cities.json and Natural Earth (world-atlas)
+            const COUNTRY_NAME_ALIASES = {
+                'united states of america': 'united states',
+                'usa': 'united states',
+                'czechia': 'czech republic',
+                'republic of korea': 'south korea',
+                'korea': 'south korea',
+                'russian federation': 'russia',
+                'turkiye': 'turkey',
+                'türkiye': 'turkey',
+                'uk': 'united kingdom'
+            };
 
-            // Set default view to show the entire world
-            map.setView([15, 0], 2);
+            const COUNTRY_ISO_BY_NAME = {
+                'australia': '036',
+                'austria': '040',
+                'belgium': '056',
+                'canada': '124',
+                'china': '156',
+                'czech republic': '203',
+                'denmark': '208',
+                'estonia': '233',
+                'finland': '246',
+                'france': '250',
+                'germany': '276',
+                'greece': '300',
+                'hong kong': '344',
+                'hungary': '348',
+                'italy': '380',
+                'japan': '392',
+                'mexico': '484',
+                'netherlands': '528',
+                'norway': '578',
+                'russia': '643',
+                'singapore': '702',
+                'south korea': '410',
+                'spain': '724',
+                'sweden': '752',
+                'switzerland': '756',
+                'taiwan': '158',
+                'thailand': '764',
+                'turkey': '792',
+                'united kingdom': '826',
+                'united states': '840'
+            };
 
-            let currentTileLayer;
-            const lightTiles = 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png';
-            const darkTiles = 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png';
-            const tileAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
-
-            // Tile Layer Toggler
-            function updateMapTheme() {
-                const isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (currentTileLayer) {
-                    map.removeLayer(currentTileLayer);
-                }
-                currentTileLayer = L.tileLayer(isDark ? darkTiles : lightTiles, {
-                    attribution: tileAttribution,
-                    subdomains: 'abcd',
-                    maxZoom: 20
-                }).addTo(map);
+            function normalizeCountry(name) {
+                if (!name) return '';
+                const lower = name.trim().toLowerCase();
+                return COUNTRY_NAME_ALIASES[lower] || lower;
             }
 
-            // Initial theme load
-            updateMapTheme();
-            // Listen for system theme updates
-            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', updateMapTheme);
+            // Globe camera & interaction state
+            const DEFAULT_ROTATION = [-121.5, -24, 0]; // Starts facing East Asia / Pacific rim (Taipei, Tokyo, Australia)
+            const MIN_ZOOM = 1;
+            const MAX_ZOOM = 9;
 
-            // Fetch and render travel data
-            fetch('cities.json')
-                .then(response => {
-                    if (!response.ok) {
-                        throw new Error('Failed to load travel data');
+            let rotation = [...DEFAULT_ROTATION];
+            let zoom = 1;
+            let targetZoom = 1;
+
+            let viewportWidth = window.innerWidth;
+            let viewportHeight = window.innerHeight;
+            let dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+            let centerX = viewportWidth / 2;
+            let centerY = viewportHeight / 2;
+            let baseRadius = 280;
+
+            let autoRotate = !reducedMotionQuery.matches;
+            let velocity = [0, 0]; // [dLambda, dPhi] inertial coasting
+            let flyAnimation = null; // { startTime, duration, interpCenter, startZoom, endZoom }
+            let rafId = null;
+
+            // Geographic geometry caches
+            const projection = d3.geoOrthographic().clipAngle(90).precision(0.4);
+            const geoPath = d3.geoPath(projection, ctx);
+            const graticuleGeo = d3.geoGraticule().step([15, 15])();
+            const sphereGeo = { type: 'Sphere' };
+
+            let unvisitedLandGeo = null;
+            let visitedCountriesGeo = null;
+            let visitedStatesGeo = null;
+            let countryBordersGeo = null;
+            let stateBordersGeo = null;
+
+            let cityEntries = []; // { key, city, country, state, timesVisited, date, lngLat, minNeighborDeg, element }
+            let hoveredCity = null;
+            let selectedCity = null;
+            let visiblePinScreenCoords = []; // Cached per frame for instant pointer hit-testing
+
+            // Directory Helpers
+            function scrollSelectedIntoView() {
+                const selectedItem = dirContent.querySelector('.selected-city');
+                if (!selectedItem || selectedItem.hidden) return;
+                const itemTop = selectedItem.offsetTop;
+                const itemBottom = itemTop + selectedItem.offsetHeight;
+                const viewTop = dirContent.scrollTop;
+                const viewBottom = viewTop + dirContent.clientHeight;
+                if (itemTop < viewTop || itemBottom > viewBottom) {
+                    dirContent.scrollTo({
+                        top: itemTop - dirContent.clientHeight / 2 + selectedItem.offsetHeight / 2,
+                        behavior: 'smooth'
+                    });
+                }
+            }
+
+            function setDirectoryExpanded(expanded) {
+                dirPanel.classList.toggle('expanded', expanded);
+                dirToggle.setAttribute('aria-expanded', String(expanded));
+                if (expanded) {
+                    requestAnimationFrame(() => scrollSelectedIntoView());
+                }
+            }
+
+            dirToggle.addEventListener('click', () => {
+                setDirectoryExpanded(!dirPanel.classList.contains('expanded'));
+            });
+
+            // Viewport & Projection Sizing
+            function updateLayoutMetrics() {
+                viewportWidth = window.innerWidth;
+                viewportHeight = window.innerHeight;
+                dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+
+                canvas.width = Math.round(viewportWidth * dpr);
+                canvas.height = Math.round(viewportHeight * dpr);
+
+                const isMobile = viewportWidth <= 600;
+                centerX = viewportWidth / 2;
+                centerY = isMobile ? viewportHeight * 0.555 : viewportHeight * 0.5;
+
+                if (isMobile) {
+                    const availableHeight = Math.max(220, viewportHeight - 235);
+                    baseRadius = Math.min(viewportWidth * 0.41, availableHeight * 0.46);
+                } else {
+                    baseRadius = Math.min(viewportWidth * 0.36, viewportHeight * 0.40);
+                }
+                baseRadius = Math.max(110, baseRadius);
+            }
+
+            function clampLatitude(phi) {
+                return Math.max(-80, Math.min(80, phi));
+            }
+
+            function wrapLongitude(lambda) {
+                return ((((lambda + 180) % 360) + 360) % 360) - 180;
+            }
+
+            // Core 3D Canvas Render Pass
+            function renderFrame() {
+                const theme = darkSchemeQuery.matches ? THEMES.dark : THEMES.light;
+                const currentRadius = baseRadius * zoom;
+
+                projection
+                    .translate([centerX, centerY])
+                    .scale(currentRadius)
+                    .rotate(rotation);
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, viewportWidth, viewportHeight);
+
+                // 1. Atmospheric outer rim glow
+                const haloOuterRadius = currentRadius * 1.15;
+                const haloGrad = ctx.createRadialGradient(
+                    centerX, centerY, currentRadius * 0.96,
+                    centerX, centerY, haloOuterRadius
+                );
+                haloGrad.addColorStop(0, theme.haloInner);
+                haloGrad.addColorStop(0.45, theme.haloMid);
+                haloGrad.addColorStop(1, theme.haloOuter);
+                ctx.fillStyle = haloGrad;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, haloOuterRadius, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 2. 3D Sphere ocean body with subtle studio lighting
+                const oceanGrad = ctx.createRadialGradient(
+                    centerX - currentRadius * 0.3,
+                    centerY - currentRadius * 0.3,
+                    currentRadius * 0.08,
+                    centerX,
+                    centerY,
+                    currentRadius
+                );
+                oceanGrad.addColorStop(0, theme.oceanHighlight);
+                oceanGrad.addColorStop(0.65, theme.oceanMid);
+                oceanGrad.addColorStop(1, theme.oceanEdge);
+
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, currentRadius, 0, Math.PI * 2);
+                ctx.fillStyle = oceanGrad;
+                ctx.fill();
+
+                // Clip inner geography strictly to the sphere circle
+                ctx.save();
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, currentRadius, 0, Math.PI * 2);
+                ctx.clip();
+
+                // 3. Spherical latitude/longitude graticule
+                ctx.beginPath();
+                geoPath(graticuleGeo);
+                ctx.strokeStyle = theme.graticule;
+                ctx.lineWidth = 0.6;
+                ctx.stroke();
+
+                // 4. Unvisited landmass base fill
+                if (unvisitedLandGeo) {
+                    ctx.beginPath();
+                    geoPath(unvisitedLandGeo);
+                    ctx.fillStyle = theme.unvisitedLand;
+                    ctx.fill();
+                }
+
+                // 5. Visited countries & visited US states choropleth fill
+                if (visitedCountriesGeo) {
+                    ctx.beginPath();
+                    geoPath(visitedCountriesGeo);
+                    ctx.fillStyle = theme.visitedLand;
+                    ctx.fill();
+                    ctx.strokeStyle = theme.visitedBorder;
+                    ctx.lineWidth = 0.7;
+                    ctx.stroke();
+                }
+
+                if (visitedStatesGeo) {
+                    ctx.beginPath();
+                    geoPath(visitedStatesGeo);
+                    ctx.fillStyle = theme.visitedLand;
+                    ctx.fill();
+                    ctx.strokeStyle = theme.visitedBorder;
+                    ctx.lineWidth = 0.65;
+                    ctx.stroke();
+                }
+
+                // 6. US State & World Country crisp vector borders
+                if (stateBordersGeo) {
+                    ctx.beginPath();
+                    geoPath(stateBordersGeo);
+                    ctx.strokeStyle = theme.stateBorder;
+                    ctx.lineWidth = 0.5;
+                    ctx.stroke();
+                }
+
+                if (countryBordersGeo) {
+                    ctx.beginPath();
+                    geoPath(countryBordersGeo);
+                    ctx.strokeStyle = theme.countryBorder;
+                    ctx.lineWidth = 0.65;
+                    ctx.stroke();
+                }
+
+                ctx.restore(); // End sphere clip
+
+                // 7. Crisp inner limb rim highlight
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, currentRadius, 0, Math.PI * 2);
+                ctx.strokeStyle = theme.sphereRim;
+                ctx.lineWidth = 1.15;
+                ctx.stroke();
+
+                // 8. Visible hemisphere city pins
+                const viewCenter = [-rotation[0], -rotation[1]];
+                const maxVisibleRad = Math.PI / 2 - 0.015;
+                const fadeStartRad = Math.PI / 2 - 0.14;
+                visiblePinScreenCoords = [];
+
+                let selectedScreenPos = null;
+                let hoveredScreenPos = null;
+
+                for (let i = 0; i < cityEntries.length; i++) {
+                    const entry = cityEntries[i];
+                    const angularDist = d3.geoDistance(entry.lngLat, viewCenter);
+                    if (angularDist >= maxVisibleRad) continue;
+
+                    const projected = projection(entry.lngLat);
+                    if (!projected) continue;
+
+                    const [px, py] = projected;
+                    const horizonAlpha = angularDist > fadeStartRad
+                        ? Math.max(0, (maxVisibleRad - angularDist) / (maxVisibleRad - fadeStartRad))
+                        : 1;
+
+                    visiblePinScreenCoords.push({ entry, x: px, y: py, alpha: horizonAlpha });
+
+                    const isSelected = selectedCity && selectedCity.key === entry.key;
+                    const isHovered = hoveredCity && hoveredCity.key === entry.key;
+
+                    if (isSelected) {
+                        selectedScreenPos = { x: px, y: py, alpha: horizonAlpha };
+                        continue; // Draw selected pin on top last
                     }
-                    return response.json();
-                })
-                .then(cities => {
-                    if (cities.length === 0) return;
+                    if (isHovered) {
+                        hoveredScreenPos = { entry, x: px, y: py, alpha: horizonAlpha };
+                    }
 
-                    // Calculate Scoreboard stats
-                    const countries = new Set(cities.map(c => c.country));
-                    const states = new Set(cities.filter(c => c.country === "United States" && c.state).map(c => c.state));
-                    const citiesCount = cities.length;
+                    const pinRadius = isHovered ? 4.6 : 3.2;
 
-                    document.getElementById('stat-countries').textContent = countries.size;
-                    document.getElementById('stat-states').textContent = states.size;
-                    document.getElementById('stat-cities').textContent = `~${citiesCount}`;
+                    ctx.save();
+                    ctx.globalAlpha = horizonAlpha;
 
-                    const markers = {};
-                    const cityListEl = document.getElementById('city-list');
+                    // Soft ambient pin glow
+                    ctx.beginPath();
+                    ctx.arc(px, py, pinRadius + 3.2, 0, Math.PI * 2);
+                    ctx.fillStyle = theme.pinGlow;
+                    ctx.fill();
 
-                    cities.forEach(city => {
-                        const cityKey = `${city.city}-${city.country}`.replace(/\s+/g, '-');
+                    // Crisp pin core + contrasting ring
+                    ctx.beginPath();
+                    ctx.arc(px, py, pinRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = theme.pinFill;
+                    ctx.fill();
+                    ctx.lineWidth = 1.35;
+                    ctx.strokeStyle = theme.pinStroke;
+                    ctx.stroke();
 
-                        // 1. Create Map Marker
-                        const markerIcon = L.divIcon({
-                            className: 'custom-marker-wrapper',
-                            html: `<div class="custom-marker" id="marker-${cityKey}"></div>`,
-                            iconSize: [24, 24],
-                            iconAnchor: [12, 12]
-                        });
+                    ctx.restore();
+                }
 
-                        const marker = L.marker(city.coordinates, { icon: markerIcon }).addTo(map);
+                // Draw active selected pin on top
+                if (selectedCity && selectedScreenPos) {
+                    const { x: sx, y: sy, alpha } = selectedScreenPos;
+                    ctx.save();
+                    ctx.globalAlpha = alpha;
 
-                        const dateMeta = city.date ? `<div><strong>Date/Year:</strong> ${city.date}</div>` : '';
-                        const popupContent = `
-                            <div class="popup-title">${city.city}, ${city.country}</div>
-                            <div class="popup-meta">
-                                <div><strong>Details:</strong> ${city.timesVisited}</div>
-                                ${dateMeta}
-                            </div>
-                        `;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 9, 0, Math.PI * 2);
+                    ctx.fillStyle = theme.activePinGlow;
+                    ctx.fill();
 
-                        marker.bindPopup(popupContent, { offset: [0, -4] });
-                        markers[cityKey] = marker;
+                    ctx.beginPath();
+                    ctx.arc(sx, sy, 4.8, 0, Math.PI * 2);
+                    ctx.fillStyle = theme.activePinFill;
+                    ctx.fill();
+                    ctx.lineWidth = 1.6;
+                    ctx.strokeStyle = theme.pinStroke;
+                    ctx.stroke();
 
-                        // 2. Add dynamic highlighting handlers on Popup states
-                        marker.on('popupopen', () => {
-                            // Highlight map marker ring
-                            const dot = document.getElementById(`marker-${cityKey}`);
-                            if (dot) dot.classList.add('active-marker');
+                    ctx.restore();
+                }
 
-                            // Highlight item in directory list
-                            const item = document.getElementById(`city-${cityKey}`);
-                            if (item) {
-                                item.classList.add('selected-city');
-                                
-                                // Scroll the list container programmatically to avoid browser window scrolling bug
-                                const container = document.querySelector('.directory-content');
-                                if (container && dirPanel.classList.contains('expanded')) {
-                                    const containerRect = container.getBoundingClientRect();
-                                    const itemRect = item.getBoundingClientRect();
-                                    if (itemRect.top < containerRect.top || itemRect.bottom > containerRect.bottom) {
-                                        container.scrollTo({
-                                            top: item.offsetTop - container.clientHeight / 2 + item.clientHeight / 2,
-                                            behavior: 'smooth'
-                                        });
-                                    }
-                                }
-                            }
-                        });
+                ctx.restore();
 
-                        marker.on('popupclose', () => {
-                            const dot = document.getElementById(`marker-${cityKey}`);
-                            if (dot) dot.classList.remove('active-marker');
+                // 9. Sync DOM overlays (active pulse ring, popup card, hover tooltip)
+                syncOverlays(selectedScreenPos, hoveredScreenPos);
+            }
 
-                            const item = document.getElementById(`city-${cityKey}`);
-                            if (item) item.classList.remove('selected-city');
-                        });
+            function syncOverlays(selectedScreenPos, hoveredScreenPos) {
+                // Active pulse ring & popup card
+                if (selectedCity && selectedScreenPos && selectedScreenPos.alpha > 0.2) {
+                    const { x, y } = selectedScreenPos;
+                    activePinRing.hidden = false;
+                    activePinRing.style.transform = `translate3d(${x}px, ${y}px, 0)`;
 
-                        // 3. Render in the directory below the map
-                        const li = document.createElement('li');
-                        li.className = 'list-item clickable-city';
-                        li.id = `city-${cityKey}`;
-                        const dateLabel = city.date ? ` (${city.date})` : '';
-                        li.innerHTML = `
-                            <span class="role city-name link">${city.city}</span>
-                            <span class="separator">|</span>
-                            <span class="company">${city.country}</span>
-                            <span class="separator">|</span>
-                            <span class="date">${city.timesVisited}${dateLabel}</span>
-                        `;
+                    popupEl.hidden = false;
+                    const popupWidth = popupEl.offsetWidth || 190;
+                    const popupHeight = popupEl.offsetHeight || 68;
+                    const margin = 16;
 
-                        // Add click triggers on directory item
-                        li.addEventListener('click', () => {
-                            map.setView(city.coordinates, 6, {
-                                animate: true,
-                                duration: 1.2
-                            });
-                            marker.openPopup();
-                        });
+                    // Default to the right of the pin (matching Option 2 layout), flip left if near right edge
+                    let left = x + 16;
+                    let top = y - popupHeight / 2;
 
-                        cityListEl.appendChild(li);
+                    if (left + popupWidth > viewportWidth - margin) {
+                        left = x - popupWidth - 16;
+                    }
+                    left = Math.max(margin, Math.min(viewportWidth - popupWidth - margin, left));
+                    top = Math.max(margin, Math.min(viewportHeight - popupHeight - margin, top));
+
+                    popupEl.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+                } else {
+                    activePinRing.hidden = true;
+                    popupEl.hidden = true;
+                }
+
+                // Hover tooltip (only if hovering a non-selected pin)
+                if (
+                    hoveredScreenPos &&
+                    (!selectedCity || hoveredScreenPos.entry.key !== selectedCity.key) &&
+                    hoveredScreenPos.alpha > 0.25
+                ) {
+                    tooltipEl.textContent = `${hoveredScreenPos.entry.city}, ${hoveredScreenPos.entry.country}`;
+                    tooltipEl.hidden = false;
+                    const tx = Math.min(
+                        viewportWidth - (tooltipEl.offsetWidth || 120) - 12,
+                        Math.max(12, hoveredScreenPos.x + 12)
+                    );
+                    const ty = Math.max(12, hoveredScreenPos.y - 32);
+                    tooltipEl.style.transform = `translate3d(${Math.round(tx)}px, ${Math.round(ty)}px, 0)`;
+                } else {
+                    tooltipEl.hidden = true;
+                }
+            }
+
+            // Animation Loop Management (auto-stops when idle to save battery/GPU)
+            function easeOutCubic(t) {
+                return 1 - Math.pow(1 - t, 3);
+            }
+
+            function easeInOutCubic(t) {
+                return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            }
+
+            function stepAnimation(now) {
+                rafId = null;
+                let keepRunning = false;
+
+                if (flyAnimation) {
+                    const elapsed = now - flyAnimation.startTime;
+                    const rawT = Math.min(1, elapsed / flyAnimation.duration);
+                    const easedT = easeInOutCubic(rawT);
+
+                    const currentCenter = flyAnimation.interpCenter(easedT);
+                    rotation[0] = wrapLongitude(-currentCenter[0]);
+                    rotation[1] = clampLatitude(-currentCenter[1]);
+                    zoom = flyAnimation.startZoom + (flyAnimation.endZoom - flyAnimation.startZoom) * easeOutCubic(rawT);
+                    targetZoom = zoom;
+
+                    if (rawT < 1) {
+                        keepRunning = true;
+                    } else {
+                        flyAnimation = null;
+                    }
+                } else {
+                    // Smooth zoom interpolation
+                    if (Math.abs(targetZoom - zoom) > 0.0015) {
+                        zoom += (targetZoom - zoom) * 0.18;
+                        keepRunning = true;
+                    } else {
+                        zoom = targetZoom;
+                    }
+
+                    // Inertial drag momentum
+                    if (Math.abs(velocity[0]) > 0.008 || Math.abs(velocity[1]) > 0.008) {
+                        rotation[0] = wrapLongitude(rotation[0] + velocity[0]);
+                        rotation[1] = clampLatitude(rotation[1] + velocity[1]);
+                        velocity[0] *= 0.92;
+                        velocity[1] *= 0.92;
+                        keepRunning = true;
+                    } else {
+                        velocity[0] = 0;
+                        velocity[1] = 0;
+
+                        // Gentle ambient rotation before user locks onto a city
+                        if (autoRotate && !isDragging && !hoveredCity && !selectedCity) {
+                            rotation[0] = wrapLongitude(rotation[0] - 0.055);
+                            keepRunning = true;
+                        }
+                    }
+                }
+
+                renderFrame();
+
+                if (keepRunning) {
+                    scheduleFrame();
+                }
+            }
+
+            function scheduleFrame() {
+                if (rafId === null) {
+                    rafId = requestAnimationFrame(stepAnimation);
+                }
+            }
+
+            // Selection & Smooth Spherical Flight
+            function clearSelection() {
+                if (selectedCity && selectedCity.element) {
+                    selectedCity.element.classList.remove('selected-city');
+                }
+                selectedCity = null;
+                activePinRing.hidden = true;
+                popupEl.hidden = true;
+                scheduleFrame();
+            }
+
+            function selectCityEntry(entry, options = {}) {
+                const { shouldFly = true } = options;
+
+                if (selectedCity && selectedCity.element) {
+                    selectedCity.element.classList.remove('selected-city');
+                }
+
+                selectedCity = entry;
+                autoRotate = false;
+                velocity = [0, 0];
+
+                // Populate floating popup
+                popupTitleEl.textContent = `${entry.city}, ${entry.country}`;
+                popupMetaEl.innerHTML = '';
+
+                const detailsLine = document.createElement('div');
+                detailsLine.innerHTML = `<strong>Details:</strong> `;
+                detailsLine.appendChild(document.createTextNode(entry.timesVisited));
+                popupMetaEl.appendChild(detailsLine);
+
+                if (entry.date) {
+                    const dateLine = document.createElement('div');
+                    dateLine.innerHTML = `<strong>Date/Year:</strong> `;
+                    dateLine.appendChild(document.createTextNode(entry.date));
+                    popupMetaEl.appendChild(dateLine);
+                }
+
+                if (entry.element) {
+                    entry.element.classList.add('selected-city');
+                    if (dirPanel.classList.contains('expanded')) {
+                        scrollSelectedIntoView();
+                    }
+                }
+
+                if (window.innerWidth <= 600 && options.fromDirectory) {
+                    setDirectoryExpanded(false);
+                }
+
+                if (shouldFly) {
+                    const currentCenter = [-rotation[0], -rotation[1]];
+                    const angularDist = d3.geoDistance(currentCenter, entry.lngLat);
+
+                    // Zoom closer automatically for dense city clusters (e.g. Bay Area, Kansai, Western Europe)
+                    let desiredZoom = 2.3;
+                    if (entry.minNeighborDeg < 0.35) {
+                        desiredZoom = 4.8;
+                    } else if (entry.minNeighborDeg < 0.9) {
+                        desiredZoom = 3.6;
+                    } else if (entry.minNeighborDeg < 2.0) {
+                        desiredZoom = 2.8;
+                    }
+                    const endZoom = Math.max(zoom, desiredZoom);
+
+                    if (reducedMotionQuery.matches || (angularDist < 0.005 && Math.abs(endZoom - zoom) < 0.05)) {
+                        rotation[0] = wrapLongitude(-entry.lngLat[0]);
+                        rotation[1] = clampLatitude(-entry.lngLat[1]);
+                        zoom = endZoom;
+                        targetZoom = endZoom;
+                        flyAnimation = null;
+                        scheduleFrame();
+                    } else {
+                        const duration = Math.min(1150, Math.max(550, angularDist * 480 + 380));
+                        flyAnimation = {
+                            startTime: performance.now(),
+                            duration,
+                            interpCenter: d3.geoInterpolate(currentCenter, entry.lngLat),
+                            startZoom: zoom,
+                            endZoom
+                        };
+                        scheduleFrame();
+                    }
+                } else {
+                    scheduleFrame();
+                }
+            }
+
+            popupCloseBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                clearSelection();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && selectedCity) {
+                    clearSelection();
+                }
+            });
+
+            // Pointer Drag, Pinch-to-Zoom & Pin Hit-Testing
+            const activePointers = new Map();
+            let isDragging = false;
+            let dragStartPos = [0, 0];
+            let lastDragPos = [0, 0];
+            let lastMoveTime = 0;
+            let totalDragDist = 0;
+            let initialPinchDist = null;
+            let initialPinchZoom = 1;
+
+            function findClosestVisiblePin(clientX, clientY, maxRadiusPx) {
+                let best = null;
+                let bestDistSq = maxRadiusPx * maxRadiusPx;
+                for (let i = 0; i < visiblePinScreenCoords.length; i++) {
+                    const candidate = visiblePinScreenCoords[i];
+                    if (candidate.alpha < 0.15) continue;
+                    const dx = clientX - candidate.x;
+                    const dy = clientY - candidate.y;
+                    const dSq = dx * dx + dy * dy;
+                    if (dSq <= bestDistSq) {
+                        bestDistSq = dSq;
+                        best = candidate.entry;
+                    }
+                }
+                return best;
+            }
+
+            canvas.addEventListener('pointerdown', (e) => {
+                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                canvas.setPointerCapture(e.pointerId);
+
+                flyAnimation = null;
+                velocity = [0, 0];
+
+                if (activePointers.size === 1) {
+                    isDragging = true;
+                    dragStartPos = [e.clientX, e.clientY];
+                    lastDragPos = [e.clientX, e.clientY];
+                    lastMoveTime = performance.now();
+                    totalDragDist = 0;
+                    canvas.classList.add('dragging');
+                } else if (activePointers.size === 2) {
+                    const pts = Array.from(activePointers.values());
+                    initialPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                    initialPinchZoom = targetZoom;
+                }
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                if (activePointers.has(e.pointerId)) {
+                    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                }
+
+                if (activePointers.size === 2 && initialPinchDist > 10) {
+                    const pts = Array.from(activePointers.values());
+                    const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                    const scaleFactor = dist / initialPinchDist;
+                    targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, initialPinchZoom * scaleFactor));
+                    autoRotate = false;
+                    scheduleFrame();
+                    return;
+                }
+
+                if (isDragging && activePointers.size === 1) {
+                    const now = performance.now();
+                    const dx = e.clientX - lastDragPos[0];
+                    const dy = e.clientY - lastDragPos[1];
+                    totalDragDist += Math.hypot(dx, dy);
+
+                    if (totalDragDist > 3) {
+                        autoRotate = false;
+                    }
+
+                    // Degrees per pixel inversely proportional to current sphere radius
+                    const degPerPx = 180 / (Math.PI * baseRadius * zoom);
+                    const dLambda = dx * degPerPx;
+                    const dPhi = -dy * degPerPx;
+
+                    rotation[0] = wrapLongitude(rotation[0] + dLambda);
+                    rotation[1] = clampLatitude(rotation[1] + dPhi);
+
+                    const dt = Math.max(8, now - lastMoveTime);
+                    const frameScale = 16.67 / dt;
+                    velocity[0] = dLambda * frameScale * 0.75;
+                    velocity[1] = dPhi * frameScale * 0.75;
+
+                    lastDragPos = [e.clientX, e.clientY];
+                    lastMoveTime = now;
+                    scheduleFrame();
+                    return;
+                }
+
+                // Hover detection when not dragging (mouse pointers)
+                if (e.pointerType === 'mouse' && !isDragging) {
+                    const hit = findClosestVisiblePin(e.clientX, e.clientY, 13);
+                    if (hit !== hoveredCity) {
+                        hoveredCity = hit;
+                        canvas.style.cursor = hit ? 'pointer' : 'grab';
+                        scheduleFrame();
+                    }
+                }
+            });
+
+            function handlePointerEnd(e) {
+                activePointers.delete(e.pointerId);
+
+                if (activePointers.size < 2) {
+                    initialPinchDist = null;
+                }
+
+                if (activePointers.size === 0 && isDragging) {
+                    isDragging = false;
+                    canvas.classList.remove('dragging');
+
+                    const sinceLastMove = performance.now() - lastMoveTime;
+                    if (sinceLastMove > 90) {
+                        velocity = [0, 0];
+                    }
+
+                    // Treat small movement as a tap/click
+                    if (totalDragDist < 6) {
+                        velocity = [0, 0];
+                        const hitRadius = e.pointerType === 'touch' ? 22 : 14;
+                        const hit = findClosestVisiblePin(e.clientX, e.clientY, hitRadius);
+                        if (hit) {
+                            selectCityEntry(hit, { shouldFly: true });
+                        } else if (selectedCity) {
+                            clearSelection();
+                        }
+                    } else {
+                        scheduleFrame();
+                    }
+                } else if (activePointers.size === 1) {
+                    const remaining = Array.from(activePointers.values())[0];
+                    lastDragPos = [remaining.x, remaining.y];
+                    lastMoveTime = performance.now();
+                }
+            }
+
+            canvas.addEventListener('pointerup', handlePointerEnd);
+            canvas.addEventListener('pointercancel', handlePointerEnd);
+            canvas.addEventListener('pointerleave', () => {
+                if (!isDragging && hoveredCity) {
+                    hoveredCity = null;
+                    canvas.style.cursor = 'grab';
+                    scheduleFrame();
+                }
+            });
+
+            // Smooth Wheel / Trackpad Zoom
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                flyAnimation = null;
+                autoRotate = false;
+                const sensitivity = e.ctrlKey ? 0.01 : 0.0022;
+                const factor = Math.exp(-e.deltaY * sensitivity);
+                targetZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, targetZoom * factor));
+                scheduleFrame();
+            }, { passive: false });
+
+            // Zoom & Reset Buttons
+            zoomInBtn.addEventListener('click', () => {
+                flyAnimation = null;
+                autoRotate = false;
+                targetZoom = Math.min(MAX_ZOOM, targetZoom * 1.4);
+                scheduleFrame();
+            });
+
+            zoomOutBtn.addEventListener('click', () => {
+                flyAnimation = null;
+                autoRotate = false;
+                targetZoom = Math.max(MIN_ZOOM, targetZoom / 1.4);
+                scheduleFrame();
+            });
+
+            zoomResetBtn.addEventListener('click', () => {
+                clearSelection();
+                velocity = [0, 0];
+                const currentCenter = [-rotation[0], -rotation[1]];
+                const targetCenter = [-DEFAULT_ROTATION[0], -DEFAULT_ROTATION[1]];
+
+                if (reducedMotionQuery.matches) {
+                    rotation = [...DEFAULT_ROTATION];
+                    zoom = 1;
+                    targetZoom = 1;
+                    scheduleFrame();
+                } else {
+                    flyAnimation = {
+                        startTime: performance.now(),
+                        duration: 850,
+                        interpCenter: d3.geoInterpolate(currentCenter, targetCenter),
+                        startZoom: zoom,
+                        endZoom: 1
+                    };
+                    scheduleFrame();
+                }
+            });
+
+            // Responsive & Theme Listeners
+            window.addEventListener('resize', () => {
+                updateLayoutMetrics();
+                renderFrame();
+            });
+
+            darkSchemeQuery.addEventListener('change', () => {
+                scheduleFrame();
+            });
+
+            reducedMotionQuery.addEventListener('change', (e) => {
+                if (e.matches) {
+                    autoRotate = false;
+                }
+            });
+
+            // Helper: Fetch JSON with fallback URL
+            async function fetchJsonWithFallback(primaryUrl, fallbackUrl) {
+                try {
+                    const res = await fetch(primaryUrl);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    return await res.json();
+                } catch (err) {
+                    if (!fallbackUrl) throw err;
+                    const fallbackRes = await fetch(fallbackUrl);
+                    if (!fallbackRes.ok) throw new Error(`Fallback HTTP ${fallbackRes.status}`);
+                    return await fallbackRes.json();
+                }
+            }
+
+            // Initial immediate render of 3D sphere & graticule before network resolves
+            updateLayoutMetrics();
+            scheduleFrame();
+
+            // Load travel data (live cities.json over HTTP, automatic embedded fallback over file://)
+            async function loadCitiesData() {
+                if (window.location.protocol !== 'file:') {
+                    try {
+                        const r = await fetch('cities.json');
+                        if (r.ok) return await r.json();
+                    } catch (err) {
+                        // Fall through to embedded fallback
+                    }
+                }
+                const fallbackEl = document.getElementById('cities-fallback');
+                return fallbackEl ? JSON.parse(fallbackEl.textContent) : [];
+            }
+
+            // Load travel data + world countries + US states in parallel
+            Promise.allSettled([
+                loadCitiesData(),
+                fetchJsonWithFallback(
+                    'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json',
+                    'https://unpkg.com/world-atlas@2/countries-50m.json'
+                ),
+                fetchJsonWithFallback(
+                    'https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json',
+                    'https://unpkg.com/us-atlas@3/states-10m.json'
+                )
+            ]).then(([citiesResult, worldResult, usResult]) => {
+                const cities = citiesResult.status === 'fulfilled' ? citiesResult.value : [];
+                const worldTopo = worldResult.status === 'fulfilled' ? worldResult.value : null;
+                const usTopo = usResult.status === 'fulfilled' ? usResult.value : null;
+
+                // 1. Scoreboard & Visited Sets
+                const visitedCountryNames = new Set();
+                const visitedCountryIsos = new Set();
+                const visitedStateNames = new Set();
+
+                cities.forEach(c => {
+                    const normCountry = normalizeCountry(c.country);
+                    visitedCountryNames.add(normCountry);
+                    if (COUNTRY_ISO_BY_NAME[normCountry]) {
+                        visitedCountryIsos.add(COUNTRY_ISO_BY_NAME[normCountry]);
+                    }
+                    if (normCountry === 'united states' && c.state) {
+                        visitedStateNames.add(c.state.trim().toLowerCase());
+                    }
+                });
+
+                const rawCountriesSet = new Set(cities.map(c => c.country));
+                const rawStatesSet = new Set(cities.filter(c => c.country === 'United States' && c.state).map(c => c.state));
+
+                document.getElementById('stat-countries').textContent = rawCountriesSet.size;
+                document.getElementById('stat-states').textContent = rawStatesSet.size;
+                document.getElementById('stat-cities').textContent = `~${cities.length}`;
+
+                // 2. Build Pre-Merged Geographic Layers for Fast 120fps Canvas Rendering
+                const hasDetailedUsStates = Boolean(usTopo && usTopo.objects && usTopo.objects.states);
+
+                if (worldTopo && worldTopo.objects && worldTopo.objects.countries) {
+                    const allCountryGeoms = worldTopo.objects.countries.geometries;
+
+                    function isCountryVisited(geom) {
+                        const isoId = geom.id != null ? String(geom.id).padStart(3, '0') : '';
+                        const propName = geom.properties && geom.properties.name ? normalizeCountry(geom.properties.name) : '';
+
+                        // Exclude Antarctica from land distractions if desired, keep as unvisited land
+                        if (isoId === '840' || propName === 'united states') {
+                            // If US state topology is loaded, shade only visited US states instead of all 50 states
+                            return !hasDetailedUsStates && visitedCountryNames.has('united states');
+                        }
+                        return visitedCountryIsos.has(isoId) || visitedCountryNames.has(propName);
+                    }
+
+                    const visitedGeoms = allCountryGeoms.filter(isCountryVisited);
+                    const unvisitedGeoms = allCountryGeoms.filter(g => !isCountryVisited(g));
+
+                    unvisitedLandGeo = topojson.merge(worldTopo, unvisitedGeoms);
+                    visitedCountriesGeo = visitedGeoms.length > 0 ? topojson.merge(worldTopo, visitedGeoms) : null;
+                    countryBordersGeo = topojson.mesh(worldTopo, worldTopo.objects.countries);
+                }
+
+                if (hasDetailedUsStates) {
+                    const stateGeoms = usTopo.objects.states.geometries.filter(g => Number(g.id) <= 56);
+                    const visitedStateGeoms = stateGeoms.filter(g => {
+                        const sName = g.properties && g.properties.name ? g.properties.name.trim().toLowerCase() : '';
+                        return visitedStateNames.has(sName);
                     });
 
-                })
-                .catch(error => {
-                    console.error('Error fetching cities:', error);
+                    visitedStatesGeo = visitedStateGeoms.length > 0 ? topojson.merge(usTopo, visitedStateGeoms) : null;
+                    stateBordersGeo = topojson.mesh(
+                        usTopo,
+                        { type: 'GeometryCollection', geometries: stateGeoms },
+                        (a, b) => a !== b
+                    );
+                }
+
+                // 3. Sort Cities & Populate Directory + 3D Pins
+                const sortedCities = [...cities].sort((a, b) => {
+                    const aHome = a.timesVisited === 'Home';
+                    const bHome = b.timesVisited === 'Home';
+                    if (aHome !== bHome) return aHome ? -1 : 1;
+                    if (aHome && bHome) return 0;
+                    const countryCompare = a.country.localeCompare(b.country);
+                    if (countryCompare !== 0) return countryCompare;
+                    return a.city.localeCompare(b.city);
                 });
+
+                const fragment = document.createDocumentFragment();
+                cityEntries = sortedCities.map((city, index) => {
+                    const key = `${index}-${city.city}-${city.country}`
+                        .toLowerCase()
+                        .replace(/[^a-z0-9]+/g, '-')
+                        .replace(/^-|-$/g, '');
+
+                    const lngLat = [city.coordinates[1], city.coordinates[0]];
+
+                    const li = document.createElement('li');
+                    li.className = 'list-item clickable-city';
+                    li.id = `city-${key}`;
+                    li.tabIndex = 0;
+                    li.setAttribute('role', 'button');
+                    li.dataset.search = `${city.city} ${city.country} ${city.state || ''} ${city.timesVisited}`.toLowerCase();
+
+                    const dateLabel = city.date ? ` (${city.date})` : '';
+                    li.innerHTML = `
+                        <span class="role city-name">${city.city}</span>
+                        <span class="separator">|</span>
+                        <span class="company">${city.country}</span>
+                        <span class="separator">|</span>
+                        <span class="date">${city.timesVisited}${dateLabel}</span>
+                    `;
+
+                    const entry = {
+                        key,
+                        city: city.city,
+                        country: city.country,
+                        state: city.state || '',
+                        timesVisited: city.timesVisited,
+                        date: city.date || '',
+                        lngLat,
+                        minNeighborDeg: 999,
+                        element: li
+                    };
+
+                    li.addEventListener('click', () => selectCityEntry(entry, { shouldFly: true, fromDirectory: true }));
+                    li.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            selectCityEntry(entry, { shouldFly: true, fromDirectory: true });
+                        }
+                    });
+
+                    fragment.appendChild(li);
+                    return entry;
+                });
+
+                // Compute nearest neighbor angular distance (in degrees) for smart cluster auto-zoom
+                const RAD_TO_DEG = 180 / Math.PI;
+                for (let i = 0; i < cityEntries.length; i++) {
+                    let minDeg = 999;
+                    for (let j = 0; j < cityEntries.length; j++) {
+                        if (i === j) continue;
+                        const deg = d3.geoDistance(cityEntries[i].lngLat, cityEntries[j].lngLat) * RAD_TO_DEG;
+                        if (deg < minDeg) minDeg = deg;
+                    }
+                    cityEntries[i].minNeighborDeg = minDeg;
+                }
+
+                cityListEl.appendChild(fragment);
+
+                // Directory live search filter
+                searchInput.addEventListener('input', () => {
+                    const query = searchInput.value.trim().toLowerCase();
+                    cityEntries.forEach(entry => {
+                        entry.element.hidden = query !== '' && !entry.element.dataset.search.includes(query);
+                    });
+                });
+
+                scheduleFrame();
+            });
         });
     </script>
 </body>

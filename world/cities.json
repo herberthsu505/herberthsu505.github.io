@@ -578,5 +578,18 @@
     "country": "Thailand",
     "timesVisited": "1x",
     "coordinates": [13.7563, 100.5018]
+  },
+  {
+    "city": "Omaha",
+    "country": "United States",
+    "state": "Nebraska",
+    "timesVisited": "1x",
+    "coordinates": [41.2565, -95.9345]
+  },
+  {
+    "city": "Shenzhen",
+    "country": "China",
+    "timesVisited": "1x",
+    "coordinates": [22.5431, 114.0579]
   }
 ]

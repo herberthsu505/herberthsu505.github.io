@@ -1,19 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
-  <style>
-    circle { fill: #18181b; }
-    text { 
-        fill: #fafafa; 
-        font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; 
-        font-size: 55px; 
-        font-weight: 600; 
-        text-anchor: middle; 
-        dominant-baseline: central; 
-    }
-    @media (prefers-color-scheme: dark) {
-      circle { fill: #fafafa; }
-      text { fill: #09090b; }
-    }
-  </style>
-  <circle cx="50" cy="50" r="50" />
-  <text x="50" y="53">H</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" />
+      <stop offset="100%" stop-color="#efeff3" />
+    </linearGradient>
+  </defs>
+  <path
+    d="M 20.5 0 H 43.5 C 56.8 0 64 7.2 64 20.5 V 43.5 C 64 56.8 56.8 64 43.5 64 H 20.5 C 7.2 64 0 56.8 0 43.5 V 20.5 C 0 7.2 7.2 0 20.5 0 Z"
+    fill="url(#bg)"
+  />
+  <path
+    d="M 20.7 0.5 H 43.3 C 56.4 0.5 63.5 7.6 63.5 20.7 V 43.3 C 63.5 56.4 56.4 63.5 43.3 63.5 H 20.7 C 7.6 63.5 0.5 56.4 0.5 43.3 V 20.7 C 0.5 7.6 7.6 0.5 20.7 0.5 Z"
+    fill="none"
+    stroke="#18181b"
+    stroke-opacity="0.10"
+    stroke-width="1"
+  />
+  <path
+    d="M 17 15 H 24 V 28.5 H 40 V 15 H 47 V 49 H 40 V 34 H 24 V 49 H 17 Z"
+    fill="#18181b"
+  />
 </svg>
